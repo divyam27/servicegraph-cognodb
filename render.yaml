@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: servicegraph-cognodb
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: COGNODB_URI
+        sync: false
+      - key: COGNODB_USERNAME
+        value: cognodb
+      - key: COGNODB_PASSWORD
+        sync: false

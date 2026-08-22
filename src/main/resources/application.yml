@@ -1,0 +1,11 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: servicegraph
+
+cognodb:
+  uri: ${COGNODB_URI:bolt://localhost:7687}
+  username: ${COGNODB_USERNAME:cognodb}
+  password: ${COGNODB_PASSWORD:}

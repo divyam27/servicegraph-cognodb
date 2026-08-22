@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ServiceGraph — production incident blast-radius explorer backed by CognoDB.">
+    <title>ServiceGraph · Incident Blast Radius</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <a class="brand" href="#" aria-label="ServiceGraph home">
+            <span class="brand-mark">SG</span>
+            <span>
+                <strong>ServiceGraph</strong>
+                <small>Incident intelligence</small>
+            </span>
+        </a>
+        <div class="topbar-actions">
+            <span id="dbStatus" class="status-pill status-loading">
+                <span class="status-dot"></span>
+                Checking CognoDB…
+            </span>
+            <a class="ghost-button" href="#about">Why graph?</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div>
+                <p class="eyebrow">Production reliability · graph powered</p>
+                <h1>See the blast radius <span>before the incident spreads.</span></h1>
+                <p class="hero-copy">
+                    Explore service dependencies, trace multi-hop failure paths, and find
+                    hidden concentration risks across a production platform.
+                </p>
+                <div class="hero-badges">
+                    <span>CognoDB</span>
+                    <span>openCypher</span>
+                    <span>Java 17</span>
+                    <span>Spring Boot</span>
+                </div>
+            </div>
+            <div class="hero-stat-card">
+                <span class="hero-stat-label">Graph question</span>
+                <strong>“If this service fails, what breaks next?”</strong>
+                <p>That answer is a traversal, not a join table.</p>
+            </div>
+        </section>
+
+        <div id="globalError" class="alert hidden" role="alert"></div>
+
+        <section class="metrics-grid" aria-label="Platform summary">
+            <article class="metric-card">
+                <span class="metric-icon">◇</span>
+                <div>
+                    <span>Services mapped</span>
+                    <strong id="serviceCount">—</strong>
+                </div>
+            </article>
+            <article class="metric-card">
+                <span class="metric-icon">↗</span>
+                <div>
+                    <span>Critical / high</span>
+                    <strong id="criticalCount">—</strong>
+                </div>
+            </article>
+            <article class="metric-card">
+                <span class="metric-icon">⚡</span>
+                <div>
+                    <span>Risk hotspots</span>
+                    <strong id="hotspotCount">—</strong>
+                </div>
+            </article>
+            <article class="metric-card">
+                <span class="metric-icon">◎</span>
+                <div>
+                    <span>Recent incidents</span>
+                    <strong id="incidentCount">—</strong>
+                </div>
+            </article>
+        </section>
+
+        <section class="dashboard-grid">
+            <article class="panel panel-large" id="blast-radius">
+                <div class="panel-header">
+                    <div>
+                        <p class="section-kicker">Multi-hop traversal</p>
+                        <h2>Blast radius explorer</h2>
+                        <p>Select a failing dependency and trace every upstream service that relies on it.</p>
+                    </div>
+                    <span class="query-chip">1–4 hops</span>
+                </div>
+
+                <div class="controls-row">
+                    <label class="field">
+                        <span>Failing service</span>
+                        <select id="blastService">
+                            <option value="">Loading services…</option>
+                        </select>
+                    </label>
+                    <label class="field field-small">
+                        <span>Depth</span>
+                        <select id="blastDepth">
+                            <option value="2">2 hops</option>
+                            <option value="3" selected>3 hops</option>
+                            <option value="4">4 hops</option>
+                        </select>
+                    </label>
+                    <button id="analyzeButton" class="primary-button">
+                        Analyze impact
+                    </button>
+                </div>
+
+                <div id="blastLoading" class="loading-state hidden">
+                    <span class="spinner"></span>
+                    Traversing dependency graph…
+                </div>
+
+                <div id="blastEmpty" class="empty-state">
+                    <div class="empty-icon">↯</div>
+                    <strong>Pick a service to start</strong>
+                    <p>The graph will follow inbound dependency relationships and show the shortest impact path.</p>
+                </div>
+
+                <div id="blastResults" class="impact-list hidden"></div>
+            </article>
+
+            <article class="panel">
+                <div class="panel-header compact">
+                    <div>
+                        <p class="section-kicker">Transitive analysis</p>
+                        <h2>Risk hotspots</h2>
+                    </div>
+                    <span class="query-chip">Graph-only insight</span>
+                </div>
+                <div id="hotspots" class="stack-list">
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                </div>
+            </article>
+        </section>
+
+        <section class="dashboard-grid">
+            <article class="panel">
+                <div class="panel-header compact">
+                    <div>
+                        <p class="section-kicker">Shortest path</p>
+                        <h2>Dependency path finder</h2>
+                    </div>
+                </div>
+                <p class="panel-intro">Trace how one service reaches another through the dependency graph.</p>
+
+                <div class="path-controls">
+                    <label class="field">
+                        <span>From</span>
+                        <select id="pathFrom"></select>
+                    </label>
+                    <span class="path-arrow">→</span>
+                    <label class="field">
+                        <span>To</span>
+                        <select id="pathTo"></select>
+                    </label>
+                </div>
+
+                <button id="pathButton" class="secondary-button">Find dependency path</button>
+                <div id="pathResult" class="path-result">
+                    <span class="muted">Choose two services to inspect their dependency chain.</span>
+                </div>
+            </article>
+
+            <article class="panel">
+                <div class="panel-header compact">
+                    <div>
+                        <p class="section-kicker">Operational context</p>
+                        <h2>Recent incidents</h2>
+                    </div>
+                </div>
+                <div id="incidents" class="incident-list">
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                </div>
+            </article>
+        </section>
+
+        <section class="panel services-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Inventory</p>
+                    <h2>Service catalog</h2>
+                    <p>Owner, criticality and number of direct upstream dependents at a glance.</p>
+                </div>
+                <label class="search-field">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="serviceSearch" type="search" placeholder="Filter services…" aria-label="Filter services">
+                </label>
+            </div>
+            <div id="servicesGrid" class="services-grid">
+                <div class="skeleton service-skeleton"></div>
+                <div class="skeleton service-skeleton"></div>
+                <div class="skeleton service-skeleton"></div>
+            </div>
+        </section>
+
+        <section id="about" class="about-panel">
+            <p class="section-kicker">Why a graph database?</p>
+            <h2>Dependencies are relationships first.</h2>
+            <p>
+                A relational design can store services and dependency rows, but questions such as
+                “what depends on this within four hops?”, “what is the shortest failure path?”, and
+                “which hidden dependency is shared by several critical services?” require recursive
+                joins or CTEs. In CognoDB these become direct relationship traversals that mirror the
+                domain model.
+            </p>
+        </section>
+    </main>
+
+    <footer>
+        <span>ServiceGraph · Wexa AI Take-Home Assignment</span>
+        <span>Built with CognoDB + official Neo4j Java Driver</span>
+    </footer>
+</div>
+
+<script src="/app.js" defer></script>
+</body>
+</html>
